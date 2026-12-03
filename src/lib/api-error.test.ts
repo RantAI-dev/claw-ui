@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ApiError, api, describeApiError } from "./api";
+import { ApiError, api, describeApiError, providerKeyMissingMessage } from "./api";
 import { candidatesFromError } from "./clawhub";
 
 function stubFetch(status: number, body: unknown) {
@@ -209,5 +209,48 @@ describe("describeApiError", () => {
   it("passes a non-ApiError through unchanged", () => {
     expect(describeApiError(new Error("boom"))).toBe("boom");
     expect(describeApiError("plain string")).toBe("plain string");
+  });
+});
+
+describe("providerKeyMissingMessage", () => {
+  it("does not invent a setting from part of a word", () => {
+    // A compatible provider sends the provider's own name after "set"; only a
+    // whole env-var token names a setting, so "Groq" reads as no setting.
+    expect(
+      providerKeyMissingMessage(
+        "provider Groq: API key not set; set Groq or store a key in config",
+      ),
+    ).toBe("No API key is set for Groq. Add it in Providers.");
+  });
+
+  it("keeps a provider name with a space whole", () => {
+    expect(
+      providerKeyMissingMessage(
+        "provider Fireworks AI: API key not set; set Fireworks AI or store a key in config",
+      ),
+    ).toBe("No API key is set for Fireworks AI. Add it in Providers.");
+  });
+
+  it("keeps a custom provider id whole when the detail names no setting", () => {
+    expect(
+      providerKeyMissingMessage(
+        "provider custom:https://example.com: API key not set; store a key in config",
+      ),
+    ).toBe("No API key is set for custom:https://example.com. Add it in Providers.");
+  });
+
+  it("keeps an anthropic-custom provider id whole", () => {
+    expect(
+      providerKeyMissingMessage(
+        "provider anthropic-custom:https://example.com: API key not set; store a key in config",
+      ),
+    ).toBe("No API key is set for anthropic-custom:https://example.com. Add it in Providers.");
+  });
+
+  it("falls back to the generic sentence when the detail has no key marker", () => {
+    const detail = "provider openrouter: something unexpected happened";
+    expect(providerKeyMissingMessage(detail)).toBe(
+      `No API key is set for the provider. Add it in Providers. (${detail})`,
+    );
   });
 });
