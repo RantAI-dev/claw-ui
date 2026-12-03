@@ -1,6 +1,11 @@
 // Parses the SSE stream from /api/chat (which relays the gateway's agent/chat
 // event-stream). Each SSE frame is `data: <json>` with a discriminated `type`.
-import { PROVIDER_AUTH_FAILED, providerKeyRejectedMessage } from "./api";
+import {
+  PROVIDER_AUTH_FAILED,
+  PROVIDER_KEY_MISSING,
+  providerKeyMissingMessage,
+  providerKeyRejectedMessage,
+} from "./api";
 import type { ChatEvent } from "./types";
 
 export interface ChatRequest {
@@ -18,6 +23,27 @@ export interface ChatRequest {
    *  prompt for THIS turn only and never persisted — a rendering preference is
    *  not something the user typed. Omit for markdown. */
   render_mode?: "gui";
+}
+
+/**
+ * The gateway error code and detail carried by a non-OK chat answer. An
+ * unwrapped body carries them at the top level; the chat relay's wrapped
+ * body carries the whole gateway body as a JSON string inside `detail`, so
+ * that one level is unwrapped when it holds an error object.
+ */
+function gatewayError(j: unknown): { error?: string; detail?: string } | null {
+  const obj = (j ?? null) as { error?: string; detail?: string } | null;
+  if (obj && typeof obj.detail === "string") {
+    try {
+      const parsed = JSON.parse(obj.detail) as { error?: string; detail?: string } | null;
+      if (parsed && typeof parsed === "object" && typeof parsed.error === "string") {
+        return parsed;
+      }
+    } catch {
+      /* not a JSON string — the top level is the error */
+    }
+  }
+  return obj;
 }
 
 /**
@@ -44,10 +70,19 @@ export async function streamChat(
     let detail = res.statusText;
     try {
       const j = await res.json();
-      // The gateway answers a rejected key with 502 and the code in `error`,
-      // not a gateway outage. Use the same sentence as the other panels.
-      if (j?.error === PROVIDER_AUTH_FAILED) {
-        detail = providerKeyRejectedMessage(j.detail || detail);
+      // The chat relay rewrites a non-OK gateway body to
+      // { error: "gateway_error", status, detail: <raw body text> }, so the
+      // gateway's own error code only survives one JSON level inside
+      // `detail`. Unwrap that level so both key codes reach the sentence
+      // below through the relay exactly as they do unwrapped.
+      const inner = gatewayError(j);
+      // The gateway answers a rejected key with 502 and a missing key with
+      // 400, both with the code in `error`, not a gateway outage. Use the
+      // same sentences as the other panels.
+      if (inner?.error === PROVIDER_AUTH_FAILED) {
+        detail = providerKeyRejectedMessage(inner.detail || detail);
+      } else if (inner?.error === PROVIDER_KEY_MISSING) {
+        detail = providerKeyMissingMessage(inner.detail || detail);
       } else {
         detail = j?.detail || j?.error || detail;
       }
@@ -126,8 +161,11 @@ export async function streamChat(
           // message with the exact code. Strip that prefix (not a detail) and
           // use the same sentence as the other panels.
           const prefix = `${PROVIDER_AUTH_FAILED}:`;
+          const missingPrefix = `${PROVIDER_KEY_MISSING}:`;
           if (ev.message.startsWith(prefix)) {
             ev = { type: "error", message: providerKeyRejectedMessage(ev.message.slice(prefix.length)) };
+          } else if (ev.message.startsWith(missingPrefix)) {
+            ev = { type: "error", message: providerKeyMissingMessage(ev.message.slice(missingPrefix.length)) };
           }
         }
         onEvent(ev);

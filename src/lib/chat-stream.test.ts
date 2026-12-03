@@ -5,6 +5,8 @@ import type { ChatEvent } from "./types";
 const SENTENCE = "The provider rejected its API key; update the key in Providers.";
 const DETAIL = "provider example.com rejected the credential (HTTP 401)";
 const REJECTED_KEY_MESSAGE = `${SENTENCE} (${DETAIL})`;
+const MISSING_DETAIL = "provider openrouter: API key not set; set OPENROUTER_API_KEY or store a key in config";
+const MISSING_MESSAGE = "No API key is set for openrouter. Add it in Providers (OPENROUTER_API_KEY).";
 
 function frame(obj: unknown): string {
   return `data: ${JSON.stringify(obj)}\n\n`;
@@ -107,6 +109,53 @@ describe("streamChat", () => {
     const events = await collect();
     const errors = events.filter((e) => e.type === "error") as Extract<ChatEvent, { type: "error" }>[];
     expect(errors.some((e) => e.message === `Gateway error (502): ${REJECTED_KEY_MESSAGE}`)).toBe(true);
+  });
+
+  it("names a missing key when the SSE error carries the missing-key code", async () => {
+    // The gateway prefixes the SSE error message with the exact missing-key
+    // code. The code is not a detail: the operator sees the shared sentence
+    // naming the provider and the setting.
+    const message = "provider_key_missing: provider openai: API key not set; set OPENAI_API_KEY or store a key in config";
+    stubFetch([frame({ type: "error", message })]);
+    const events = await collect();
+    const errors = events.filter((e) => e.type === "error") as Extract<ChatEvent, { type: "error" }>[];
+    expect(errors.some((e) => e.message === "No API key is set for openai. Add it in Providers (OPENAI_API_KEY).")).toBe(true);
+    expect(errors.some((e) => e.message.includes("provider_key_missing"))).toBe(false);
+  });
+
+  it("names a missing key when a 400 answer carries the missing-key code", async () => {
+    vi.stubGlobal(
+      "fetch",
+      async () =>
+        new Response(JSON.stringify({ error: "provider_key_missing", detail: MISSING_DETAIL }), {
+          status: 400,
+          headers: { "content-type": "application/json" },
+        }),
+    );
+    const events = await collect();
+    const errors = events.filter((e) => e.type === "error") as Extract<ChatEvent, { type: "error" }>[];
+    expect(errors.some((e) => e.message === `Gateway error (400): ${MISSING_MESSAGE}`)).toBe(true);
+  });
+
+  it("names a missing key when the chat relay wraps the gateway body", async () => {
+    // The chat relay rewrites a non-OK gateway body to
+    // { error: "gateway_error", status, detail: <raw body text> }, so the
+    // gateway's error code only survives one JSON level inside `detail`.
+    vi.stubGlobal(
+      "fetch",
+      async () =>
+        new Response(
+          JSON.stringify({
+            error: "gateway_error",
+            status: 400,
+            detail: JSON.stringify({ error: "provider_key_missing", detail: MISSING_DETAIL }),
+          }),
+          { status: 400, headers: { "content-type": "application/json" } },
+        ),
+    );
+    const events = await collect();
+    const errors = events.filter((e) => e.type === "error") as Extract<ChatEvent, { type: "error" }>[];
+    expect(errors.some((e) => e.message === `Gateway error (400): ${MISSING_MESSAGE}`)).toBe(true);
   });
 
   it("keeps another stream error's own text unchanged", async () => {

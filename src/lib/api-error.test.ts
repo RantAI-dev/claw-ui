@@ -193,6 +193,19 @@ describe("describeApiError", () => {
     );
   });
 
+  it("names the provider and the setting for a missing key on a 400", () => {
+    const detail = "provider openrouter: API key not set; set OPENROUTER_API_KEY or store a key in config";
+    const e = new ApiError(detail, 400, { error: "provider_key_missing", detail });
+    const text = describeApiError(e);
+    expect(text).toBe("No API key is set for openrouter. Add it in Providers (OPENROUTER_API_KEY).");
+    expect(text).not.toContain("provider_key_missing");
+  });
+
+  it("keeps the text of a plain 500", () => {
+    const e = new ApiError("boom", 500, { error: "internal_error", detail: "boom" });
+    expect(describeApiError(e)).toBe("boom");
+  });
+
   it("passes a non-ApiError through unchanged", () => {
     expect(describeApiError(new Error("boom"))).toBe("boom");
     expect(describeApiError("plain string")).toBe("plain string");

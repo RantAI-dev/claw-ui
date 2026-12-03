@@ -56,8 +56,15 @@ export class ApiError extends Error {
 /** The gateway's `error` code when a provider refuses the API key it was given. */
 export const PROVIDER_AUTH_FAILED = "provider_auth_failed";
 
+/** The gateway's `error` code when a provider has no API key at all. */
+export const PROVIDER_KEY_MISSING = "provider_key_missing";
+
 function isProviderAuthFailed(body: unknown): boolean {
   return typeof body === "object" && body !== null && "error" in body && body.error === PROVIDER_AUTH_FAILED;
+}
+
+function isProviderKeyMissing(body: unknown): boolean {
+  return typeof body === "object" && body !== null && "error" in body && body.error === PROVIDER_KEY_MISSING;
 }
 
 /**
@@ -70,6 +77,28 @@ export function providerKeyRejectedMessage(detail: string): string {
   const sentence = "The provider rejected its API key; update the key in Providers.";
   const d = detail.trim();
   return d && d !== PROVIDER_AUTH_FAILED ? `${sentence} (${d})` : sentence;
+}
+
+/**
+ * The sentence for a provider that has no API key, naming the provider and
+ * the setting from the gateway's detail ("provider openrouter: API key not
+ * set; set OPENROUTER_API_KEY or store a key in config"). Shared so every
+ * panel words it alike. A detail that names neither still keeps its text in
+ * a parenthetical rather than dropping the gateway's words.
+ */
+export function providerKeyMissingMessage(detail: string): string {
+  const d = detail.trim();
+  const clean = d === PROVIDER_KEY_MISSING ? "" : d;
+  const provider = /provider\s+([^:;\s]+)/.exec(clean)?.[1];
+  const env = /set\s+([A-Z_][A-Z0-9_]*)/.exec(clean)?.[1];
+  if (provider && env) {
+    return `No API key is set for ${provider}. Add it in Providers (${env}).`;
+  }
+  if (provider) {
+    return `No API key is set for ${provider}. Add it in Providers.`;
+  }
+  const sentence = "No API key is set for the provider. Add it in Providers.";
+  return clean ? `${sentence} (${clean})` : sentence;
 }
 
 /**
@@ -90,6 +119,9 @@ export function describeApiError(e: unknown): string {
   // the key is the cause, not an outage.
   if (isProviderAuthFailed(e.body)) {
     return providerKeyRejectedMessage(e.message);
+  }
+  if (isProviderKeyMissing(e.body)) {
+    return providerKeyMissingMessage(e.message);
   }
   switch (e.status) {
     case 401:
