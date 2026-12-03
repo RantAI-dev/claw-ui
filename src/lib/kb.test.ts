@@ -70,6 +70,17 @@ describe("describeIngestError", () => {
       "The provider rejected its API key; update the key in Providers.",
     );
   });
+  it("names the provider and the setting for a missing key on a 400", () => {
+    const detail = "provider openrouter: API key not set; set OPENROUTER_API_KEY or store a key in config";
+    expect(err(400, { error: "provider_key_missing", detail })).toBe(
+      "No API key is set for openrouter. Add it in Providers (OPENROUTER_API_KEY).",
+    );
+  });
+  it("gives the key sentence alone for a missing key with no detail", () => {
+    expect(err(400, { error: "provider_key_missing" })).toBe(
+      "No API key is set for the provider. Add it in Providers.",
+    );
+  });
   it("keeps the unreachable sentence for a gateway_unreachable 502", () => {
     expect(err(502, { error: "gateway_unreachable" })).toBe(
       "The console could not reach the RantaiClaw gateway. Retry once it is back.",

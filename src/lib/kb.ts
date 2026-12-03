@@ -4,7 +4,12 @@
 // component so a test can pin each sentence and so the chat composer's
 // attachment path (which shares `ingestFile`) reports the same failure the
 // same way.
-import { PROVIDER_AUTH_FAILED, providerKeyRejectedMessage } from "@/lib/api";
+import {
+  PROVIDER_AUTH_FAILED,
+  PROVIDER_KEY_MISSING,
+  providerKeyMissingMessage,
+  providerKeyRejectedMessage,
+} from "@/lib/api";
 import { formatNumber } from "@/lib/utils";
 
 /** The accept list in words, for the failure sentence and the dropzone hint. */
@@ -36,6 +41,9 @@ export function describeIngestError(input: {
   // and the key is the cause, not an outage.
   if (error === PROVIDER_AUTH_FAILED) {
     return providerKeyRejectedMessage(detail);
+  }
+  if (error === PROVIDER_KEY_MISSING) {
+    return providerKeyMissingMessage(detail);
   }
   if (error === "unsupported_file_type") {
     const ext = extensionOf(detail);
