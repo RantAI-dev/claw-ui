@@ -99,7 +99,7 @@ export function PanelFrame({
       <>
         <div className="mb-3 flex items-center gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 font-mono text-[11px] text-destructive">
           <AlertTriangle className="size-3.5 shrink-0" />
-          <span className="min-w-0 flex-1 truncate">{error}</span>
+          <span className="min-w-0 flex-1 break-words">{error}</span>
           {onRefresh && (
             <Button variant="ghost" size="sm" onClick={onRefresh}>
               <RefreshCw /> Retry

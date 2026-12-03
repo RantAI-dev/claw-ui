@@ -99,15 +99,27 @@ const Activity = React.memo(function Activity({ tools, defaultOpen }: { tools: T
 /** A failed turn: one line the operator can read at a glance, with the gateway's
  *  full report (often several retry attempts) behind a disclosure instead of a
  *  wall of red text. */
-function TurnError({ message }: { message: string }) {
+export function TurnError({ message }: { message: string }) {
   const lines = message.split("\n").map((l) => l.trim()).filter(Boolean);
   // Gateway first lines often trail into the detail that follows ("… failed.
   // Attempts:"). The headline is the first full sentence; a dangling
   // lead-in like "Attempts:" reads as truncation, so it stays in the details.
   const first = lines[0] || "The turn failed.";
   const sentence = first.match(/^.*?[.!?](?=\s|$)/);
-  const headline = sentence ? sentence[0] : first.replace(/:\s*$/, "");
-  const detail = lines.slice(1).join("\n");
+  // No word of line 1 is dropped. Whatever follows the headline sentence is
+  // kept, by one rule: a trailing lead-in ending in ":" opens the Details
+  // (below); anything else is shown next to the headline. The missing-key
+  // action and the rejected-key parenthetical read as sentences, so they stay
+  // visible without opening Details; "… failed. Attempts:" keeps today's
+  // look — clean headline, the lead-in with the attempts behind Details.
+  const afterSentence = sentence ? first.slice(sentence[0].length).trim() : "";
+  const leadIn = afterSentence.endsWith(":");
+  const headline = sentence
+    ? leadIn || !afterSentence
+      ? sentence[0]
+      : `${sentence[0]} ${afterSentence}`
+    : first.replace(/:\s*$/, "");
+  const detail = [leadIn ? afterSentence : "", ...lines.slice(1)].filter(Boolean).join("\n");
   return (
     <div className="turn-error" role="alert">
       <div className="turn-error-head">

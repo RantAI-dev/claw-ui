@@ -12,6 +12,8 @@ carries the paired entry and the release notes.
 
 ### Fixed
 
+- **A failed turn keeps every word of its error, and the error strips wrap instead of cutting them off.** The turn bubble kept only the first sentence of the first line, so the missing-key action ("Add it in Providers (…)") and the rejected-key parenthetical never appeared. Whatever follows the headline on that line is now kept — a sentence shows next to the headline, a dangling lead-in ("… failed. Attempts:") opens the Details — and the panel refresh-failure banner and the Knowledge Base settings error wrap their text instead of truncating it to one line, so a missing or rejected provider key reads whole everywhere it surfaces.
+
 - **A missing provider key names the whole provider and never invents a setting from part of a word.** The missing-key sentence read the provider name only up to the first space or colon, so a name such as Fireworks AI or a custom id such as `custom:https://host/v1` came out cut short. Worse, the detail "set Groq" carried no setting at all, yet the console read the first letter of Groq as one and told the operator to add it. The sentence now reads the provider through to "API key not set" as one name, and only a whole env-var token counts as a setting; a word that is not a setting reads as the plain sentence that names the provider and points to Providers.
 
 ## [0.3.35] — 2026-11-27
