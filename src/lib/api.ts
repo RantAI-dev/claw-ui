@@ -89,8 +89,8 @@ export function providerKeyRejectedMessage(detail: string): string {
 export function providerKeyMissingMessage(detail: string): string {
   const d = detail.trim();
   const clean = d === PROVIDER_KEY_MISSING ? "" : d;
-  const provider = /provider\s+([^:;\s]+)/.exec(clean)?.[1];
-  const env = /set\s+([A-Z_][A-Z0-9_]*)/.exec(clean)?.[1];
+  const provider = /provider\s+(.+?): API key not set/.exec(clean)?.[1];
+  const env = /set\s+([A-Z][A-Z0-9_]*)(?:\s+or\b|$)/.exec(clean)?.[1];
   if (provider && env) {
     return `No API key is set for ${provider}. Add it in Providers (${env}).`;
   }
