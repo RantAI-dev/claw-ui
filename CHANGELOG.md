@@ -10,11 +10,17 @@ carries the paired entry and the release notes.
 
 ## [Unreleased]
 
+## [0.3.36] — 2026-12-03
+
+Paired with RantaiClaw `v0.39.0-alpha`. The missing-key sentences read the gateway's `provider_key_missing` detail, and a failed turn now keeps the whole error line the gateway sends. On an older gateway the console still shows the raw failure text for answers it does not recognise.
+
 ### Fixed
 
-- **A failed turn keeps every word of its error, and the error strips wrap instead of cutting them off.** The turn bubble kept only the first sentence of the first line, so the missing-key action ("Add it in Providers (…)") and the rejected-key parenthetical never appeared. Whatever follows the headline on that line is now kept — a sentence shows next to the headline, a dangling lead-in ("… failed. Attempts:") opens the Details — and the panel refresh-failure banner and the Knowledge Base settings error wrap their text instead of truncating it to one line, so a missing or rejected provider key reads whole everywhere it surfaces.
+- **A failed turn keeps every word of its error, and the error strips wrap instead of cutting them off.** The turn bubble kept only the first sentence of the first line, so the missing-key action ("Add it in Providers (…)") and the rejected-key parenthetical never appeared. Whatever follows the headline on that line is now kept — a sentence shows next to the headline, a dangling lead-in ("… failed. Attempts:") opens the Details — and the panel refresh-failure banner and the Knowledge Base settings error wrap their text instead of truncating it to one line, so a missing or rejected provider key reads whole everywhere it surfaces. (#156)
 
-- **A missing provider key names the whole provider and never invents a setting from part of a word.** The missing-key sentence read the provider name only up to the first space or colon, so a name such as Fireworks AI or a custom id such as `custom:https://host/v1` came out cut short. Worse, the detail "set Groq" carried no setting at all, yet the console read the first letter of Groq as one and told the operator to add it. The sentence now reads the provider through to "API key not set" as one name, and only a whole env-var token counts as a setting; a word that is not a setting reads as the plain sentence that names the provider and points to Providers.
+- **A missing provider key names the whole provider and never invents a setting from part of a word.** The missing-key sentence read the provider name only up to the first space or colon, so a name such as Fireworks AI or a custom id such as `custom:https://host/v1` came out cut short. Worse, the detail "set Groq" carried no setting at all, yet the console read the first letter of Groq as one and told the operator to add it. The sentence now reads the provider through to "API key not set" as one name, and only a whole env-var token counts as a setting; a word that is not a setting reads as the plain sentence that names the provider and points to Providers. (#155)
+
+- **A missing provider key names itself instead of showing the code.** The gateway answers `provider_key_missing`, and the console showed that code raw. The error description and the ingest error now map it to the missing-key sentence, naming the provider and the setting from the gateway's detail, and the chat relay unwraps its body so the streamed and non-streamed chat surfaces reach the same sentence. (#154)
 
 ## [0.3.35] — 2026-11-27
 
